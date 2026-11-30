@@ -37,6 +37,43 @@ public enum ErrorCode {
             HttpStatus.BAD_REQUEST
     ),
     REQUEST_NOT_EXISTED(1026, "Request not existed", HttpStatus.NOT_FOUND),
+    INSUFFICIENT_TOKEN(1027, "You've run out of attempts. Come back tomorrow!", HttpStatus.BAD_REQUEST),
+    INVALID_PRESCRIPTION_TOTAL(
+            1028,
+            "Prescribed total quantity must be greater than zero",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    INVALID_PRESCRIPTION_TIMING_LIST(
+            1029,
+            "Medication schedule must contain at least one timing",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    INVALID_PRESCRIPTION_DOSAGE(
+            1030,
+            "Medication dosage cannot be negative",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    EMPTY_PRESCRIPTION_SCHEDULE(
+            1031,
+            "Medication must have at least one valid dosage schedule",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    PRESCRIPTION_DAILY_DOSAGE_EXCEEDS_TOTAL(
+            1032,
+            "Daily dosage exceeds the remaining prescribed quantity",
+            HttpStatus.BAD_REQUEST
+    ),
+
+    INVALID_PRESCRIPTION_TIMING(
+            1033,
+            "Medication timing must not be null",
+            HttpStatus.BAD_REQUEST
+    ),
+
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

@@ -1,26 +1,30 @@
+
 # ==========================================
-# GIAI ĐOẠN 1: BUILD CODE (Dùng ảnh Maven mới hỗ trợ Java 21)
+# STAGE 1: BUILD
 # ==========================================
 FROM maven:3.9.6-eclipse-temurin-21 AS builder
+
 WORKDIR /app
 
-# Copy toàn bộ thư mục dự án vào Docker
+# Copy source code
 COPY . .
 
-# Chạy lệnh build toàn bộ project
+# Build Spring Boot application
 RUN mvn clean package -DskipTests
 
+# Kiểm tra vị trí JAR sau khi build
+RUN find /app -type f -name "*.jar" -print
+
 # ==========================================
-# GIAI ĐOẠN 2: CHẠY APP (Dùng ảnh Java 21 siêu nhẹ)
+# STAGE 2: RUNTIME
 # ==========================================
 FROM eclipse-temurin:21-jre-alpine
+
 WORKDIR /app
 
-# Lấy file .jar đã được tạo ra từ thư mục target của module identity
-COPY --from=builder /app/identity/target/*.jar app.jar
+# Copy executable JAR từ builder
+COPY --from=builder /app/mono/target/mono.jar app.jar
 
-# Khai báo port ứng dụng đang chạy
 EXPOSE 8080
 
-# Lệnh để khởi động ứng dụng
-CMD ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]

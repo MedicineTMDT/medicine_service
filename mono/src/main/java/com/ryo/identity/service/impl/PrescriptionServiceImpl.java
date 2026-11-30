@@ -38,8 +38,10 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -61,6 +63,27 @@ public class PrescriptionServiceImpl implements IPrescriptionService {
     private final String geminiModel;
 
     public PrescriptionResponse extractPrescriptionFromImage(MultipartFile file) {
+        // check remaining tries
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        Instant now = Instant.now();
+
+        if (user.getLastTimeUsed() == null
+                || !user.getLastTimeUsed().plus(24, ChronoUnit.HOURS).isAfter(now)) {
+            user.setToken(5);
+        }
+
+        if (user.getToken() == null || user.getToken() <= 0) {
+            throw new AppException(ErrorCode.INSUFFICIENT_TOKEN);
+        }
+
+        user.setToken(user.getToken() - 1);
+        user.setLastTimeUsed(now);
+
+        userRepository.save(user);
+
+
         log.info("extractPrescriptionFromImage");
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Jwt jwt = (Jwt) authentication.getPrincipal();
@@ -245,23 +268,86 @@ public class PrescriptionServiceImpl implements IPrescriptionService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
         // validate constraint
-        for(IntakeRequest intakeRequest: request.intakes()){
-            int sum = 0;
-            for(MedicationSchedule item: intakeRequest.timingList()){
-                sum+=item.getQuantity();
-            }
-            if(sum > intakeRequest.total()){
-                throw new AppException(ErrorCode.INVALID_PRESCRIPTION);
-            }
-        }
+//        for(IntakeRequest intakeRequest: request.intakes()){
+//            int sum = 0;
+//            for(MedicationSchedule item: intakeRequest.timingList()){
+//                sum+=item.getQuantity();
+//            }
+//            if(sum > intakeRequest.total()){
+//                throw new AppException(ErrorCode.INVALID_PRESCRIPTION);
+//            }
+//        }
         // build Intake here
         Map<LocalDateTime, List<Map<String, Object>>> seen = new HashMap<>();
         LocalDateTime max = LocalDateTime.MIN;
         
         for(IntakeRequest intakeRequest: request.intakes()){
+            String drugName = intakeRequest.drugName();
+            String drugId = intakeRequest.drugId();
             int total = intakeRequest.total();
             LocalDate drugStartDate = request.startDate(); // Each drug starts from original start date
-            
+
+            if (intakeRequest.total() <= 0) {
+                throw new AppException(
+                        ErrorCode.INVALID_PRESCRIPTION_TOTAL,
+                        String.format(
+                                "Drug '%s' (ID: %s): prescribed total quantity must be greater than zero",
+                                drugName, drugId
+                        )
+                );
+            }
+
+            if (intakeRequest.timingList() == null
+                    || intakeRequest.timingList().isEmpty()) {
+                throw new AppException(
+                        ErrorCode.INVALID_PRESCRIPTION_TIMING_LIST,
+                        String.format(
+                                "Drug '%s' (ID: %s): timing list is empty",
+                                drugName, drugId
+                        )
+                );
+            }
+
+            int totalDailyQuantity = 0;
+
+            for (MedicationSchedule schedule : intakeRequest.timingList()) {
+
+                if (schedule.getTiming() == null) {
+                    throw new AppException(
+                            ErrorCode.INVALID_PRESCRIPTION_TIMING,
+                            String.format(
+                                    "Drug '%s' (ID: %s): timing is missing",
+                                    drugName, drugId
+                            )
+                    );
+                }
+
+                if (schedule.getQuantity() < 0) {
+                    throw new AppException(
+                            ErrorCode.INVALID_PRESCRIPTION_DOSAGE,
+                            String.format(
+                                    "Drug '%s' (ID: %s): dosage at %s cannot be negative (received: %d)",
+                                    drugName,
+                                    drugId,
+                                    schedule.getTiming(),
+                                    schedule.getQuantity()
+                            )
+                    );
+                }
+
+                totalDailyQuantity += schedule.getQuantity();
+            }
+
+            if (totalDailyQuantity == 0) {
+                throw new AppException(
+                        ErrorCode.EMPTY_PRESCRIPTION_SCHEDULE,
+                        String.format(
+                                "Drug '%s' (ID: %s): all scheduled dosages are zero. At least one timing must have a dosage greater than zero",
+                                drugName, drugId
+                        )
+                );
+            }
+
             while(total > 0){
                 boolean anyDoseGiven = false;
                 
@@ -339,13 +425,13 @@ public class PrescriptionServiceImpl implements IPrescriptionService {
             prescription.setActivate(true);
             prescription.setPatient(user); // Patient is themselves
 
-            createGoogleCalendarIntake(intakeList, user);
+//            createGoogleCalendarIntake(intakeList, user);
             return prescriptionRepository.save(prescription);
         }
 
         prescription.setActivate(false);
         if(request.patientEmailAddress() == null || request.patientEmailAddress().isBlank() || request.patientEmailAddress().isEmpty()){
-            createGoogleCalendarIntake(intakeList, user);
+//            createGoogleCalendarIntake(intakeList, user);
             return prescriptionRepository.save(prescription);
         }
 
@@ -354,9 +440,9 @@ public class PrescriptionServiceImpl implements IPrescriptionService {
         prescription.setPatient(patient);
 
         Prescription result = prescriptionRepository.save(prescription);
-        emailService.sendPrescriptionConfirmationEmail
-                (patient,user.getFirstName(),result.getId());
-        createGoogleCalendarIntake(intakeList, user);
+//        emailService.sendPrescriptionConfirmationEmail
+//                (patient,user.getFirstName(),result.getId());
+//        createGoogleCalendarIntake(intakeList, user);
         return result;
     }
 

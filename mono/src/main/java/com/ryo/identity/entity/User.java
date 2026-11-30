@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,9 +33,14 @@ public class User {
     @Column(nullable = false)
     String lastName;
 
-
     @Column(name = "email", unique = true, nullable = false)
     String email;
+
+    @Column(name = "token", nullable = false)
+    private Integer token = 5;
+
+    @Column(name = "last_time_used", nullable = false)
+    private Instant lastTimeUsed = Instant.now();
 
     Role role;
 

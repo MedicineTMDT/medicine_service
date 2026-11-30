@@ -41,8 +41,8 @@ spring:
 
 jwt:
   signerKey: ${JWT_SIGNER_KEY:test-jwt-secret}
-  valid-duration: 3600
-  refreshable-duration: 36000
+  valid-duration: 360000
+  refreshable-duration: 360000
 
 admin:
   username: ${ADMIN_USERNAME:admin}

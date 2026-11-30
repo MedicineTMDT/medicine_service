@@ -91,9 +91,9 @@ public class AuthenticationServiceImpl implements IAuthenticationService {
         User user = userRepository.findByEmail(email).orElseThrow(
                 () -> new AppException(ErrorCode.USER_NOT_EXISTED)
         );
-        if(!user.getVerifyEmail()){
-            throw new AppException(ErrorCode.HAVE_NOT_VERIFY_EMAIL);
-        }
+//        if(!user.getVerifyEmail()){
+//            throw new AppException(ErrorCode.HAVE_NOT_VERIFY_EMAIL);
+//        }
         String password = request.getPassword();
         var isValid = passwordEncoder.matches(password, user.getPassword());
         if(isValid){
@@ -176,9 +176,9 @@ public class AuthenticationServiceImpl implements IAuthenticationService {
 
     public AuthenticationResponse verifyForgotPasswordToken(String token, String email){
         User user = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        if(!user.getVerifyEmail()){
-            throw new AppException(ErrorCode.HAVE_NOT_VERIFY_EMAIL);
-        }
+//        if(!user.getVerifyEmail()){
+//            throw new AppException(ErrorCode.HAVE_NOT_VERIFY_EMAIL);
+//        }
         if(user.getForgotPasswordToken().equals(token)){
             return AuthenticationResponse.builder()
                     .id(user.getId())

@@ -36,7 +36,11 @@ public class GlobalExceptionHandler {
         APIResponse<String> apiResponse = new APIResponse<>();
 
         apiResponse.setCode(errorCode.getCode());
-        apiResponse.setMessage(errorCode.getMessage());
+        apiResponse.setMessage(
+                Objects.nonNull(exception.getMessage()) && !exception.getMessage().isBlank()
+                        ? exception.getMessage()
+                        : errorCode.getMessage()
+        );
 
         return ResponseEntity.status(errorCode.getHttpStatusCode()).body(apiResponse);
     }
